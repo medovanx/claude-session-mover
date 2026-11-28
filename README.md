@@ -45,8 +45,8 @@ The exe is self-contained, so you don't need to install .NET.
 
 ## Usage
 
-1. Pick the **source account/org** on the left — the one the session currently lives under.
-2. Select one or more **sessions** in the list on the right.
+1. Pick the **source account/org** tab — the one the session currently lives under.
+2. Select one or more **sessions** in the list.
 3. Pick the **destination account/org** at the bottom.
 4. Click **Copy to destination**.
 

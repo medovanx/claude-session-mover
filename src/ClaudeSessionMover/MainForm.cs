@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Reflection;
 using ClaudeSessionMover.Core;
 
 namespace ClaudeSessionMover;
@@ -11,7 +12,7 @@ namespace ClaudeSessionMover;
 public sealed class MainForm : Form
 {
     readonly ComboBox _rootCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
-    readonly ListBox _sourceList = new() { Dock = DockStyle.Fill, IntegralHeight = false };
+    readonly TabControl _accountTabs = new() { Dock = DockStyle.Fill };
     readonly Button _renameButton = new() { Text = "Rename…", AutoSize = true };
     readonly Button _deleteButton = new() { Text = "Delete (if empty)…", AutoSize = true };
     readonly ComboBox _destCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
@@ -43,10 +44,17 @@ public sealed class MainForm : Form
         MinimumSize = new Size(980, 620);
         StartPosition = FormStartPosition.CenterScreen;
         Font = new Font("Segoe UI", 9f);
+        Icon = LoadEmbeddedIcon();
 
         BuildLayout();
         WireEvents();
         LoadRoots();
+    }
+
+    static Icon? LoadEmbeddedIcon()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico");
+        return stream is null ? null : new Icon(stream);
     }
 
     void BuildLayout()
@@ -55,10 +63,11 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 4,
+            RowCount = 5,
             Padding = new Padding(10),
         };
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -71,36 +80,28 @@ public sealed class MainForm : Form
         rootRow.Controls.Add(_rootCombo, 1, 0);
         root.Controls.Add(rootRow, 0, 0);
 
-        // Row 1: main split (accounts | sessions)
-        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 260 };
+        // Row 1: one tab per account/org, with rename/delete for whichever tab is selected.
+        // Plain Dock edges, not a TableLayoutPanel: Dock-right controls must be added before
+        // the Dock-fill one, so each claims its edge before the tab control takes the rest.
+        var tabRow = new Panel { Dock = DockStyle.Fill };
+        _deleteButton.Dock = DockStyle.Right;
+        _deleteButton.Margin = new Padding(0);
+        _renameButton.Dock = DockStyle.Right;
+        _renameButton.Margin = new Padding(0);
+        tabRow.Controls.Add(_deleteButton);
+        tabRow.Controls.Add(_renameButton);
+        tabRow.Controls.Add(_accountTabs);
+        root.Controls.Add(tabRow, 0, 1);
 
-        var leftPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3 };
-        leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        leftPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        leftPanel.Controls.Add(new Label { Text = "Source account / org", AutoSize = true, Font = new Font(Font, FontStyle.Bold) }, 0, 0);
-        leftPanel.Controls.Add(_sourceList, 0, 1);
-        var leftButtonRow = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.LeftToRight };
-        leftButtonRow.Controls.Add(_renameButton);
-        leftButtonRow.Controls.Add(_deleteButton);
-        leftPanel.Controls.Add(leftButtonRow, 0, 2);
-        split.Panel1.Controls.Add(leftPanel);
-
-        var rightPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2 };
-        rightPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        rightPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        rightPanel.Controls.Add(new Label { Text = "Sessions in this account / org", AutoSize = true, Font = new Font(Font, FontStyle.Bold) }, 0, 0);
-        _sessionsView.Columns.Add("Title", 320);
-        _sessionsView.Columns.Add("Folder", 260);
-        _sessionsView.Columns.Add("Model", 130);
+        // Row 2: sessions, full width
+        _sessionsView.Columns.Add("Title", 360);
+        _sessionsView.Columns.Add("Folder", 320);
+        _sessionsView.Columns.Add("Model", 140);
         _sessionsView.Columns.Add("Last activity", 150);
-        _sessionsView.Columns.Add("Archived", 70);
-        rightPanel.Controls.Add(_sessionsView, 0, 1);
-        split.Panel2.Controls.Add(rightPanel);
+        _sessionsView.Columns.Add("Archived", 80);
+        root.Controls.Add(_sessionsView, 0, 2);
 
-        root.Controls.Add(split, 0, 1);
-
-        // Row 2: destination + copy
+        // Row 3: destination + copy
         var actionRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, AutoSize = true };
         actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -110,14 +111,14 @@ public sealed class MainForm : Form
         actionRow.Controls.Add(_destCombo, 1, 0);
         actionRow.Controls.Add(_refreshButton, 2, 0);
         actionRow.Controls.Add(_copyButton, 3, 0);
-        root.Controls.Add(actionRow, 0, 2);
+        root.Controls.Add(actionRow, 0, 3);
 
         var bottomRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true };
         bottomRow.Controls.Add(_overwriteCheck, 0, 0);
         bottomRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         bottomRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         bottomRow.Controls.Add(_statusLabel, 1, 0);
-        root.Controls.Add(bottomRow, 0, 3);
+        root.Controls.Add(bottomRow, 0, 4);
 
         Controls.Add(root);
     }
@@ -125,9 +126,8 @@ public sealed class MainForm : Form
     void WireEvents()
     {
         _rootCombo.SelectedIndexChanged += (_, _) => LoadAccountOrgs();
-        _sourceList.SelectedIndexChanged += (_, _) => LoadSessions();
-        _sourceList.DoubleClick += (_, _) => RenameSelected(_sourceList);
-        _renameButton.Click += (_, _) => RenameSelected(_sourceList);
+        _accountTabs.SelectedIndexChanged += (_, _) => LoadSessions();
+        _renameButton.Click += (_, _) => RenameSelected();
         _deleteButton.Click += (_, _) => DeleteSelected();
         _refreshButton.Click += (_, _) => { LoadAccountOrgs(); SetStatus("Refreshed."); };
         _copyButton.Click += (_, _) => CopySelected();
@@ -153,10 +153,10 @@ public sealed class MainForm : Form
     void LoadAccountOrgs()
     {
         // Remember the current selections by identity, so a refresh doesn't silently jump elsewhere.
-        var previousSource = (_sourceList.SelectedItem as AccountOrgItem)?.AccountOrg;
+        var previousSource = (_accountTabs.SelectedTab?.Tag as AccountOrgItem)?.AccountOrg;
         var previousDest = (_destCombo.SelectedItem as AccountOrgItem)?.AccountOrg;
 
-        _sourceList.Items.Clear();
+        _accountTabs.TabPages.Clear();
         _destCombo.Items.Clear();
         _sessionsView.Items.Clear();
         _currentSessions.Clear();
@@ -172,17 +172,39 @@ public sealed class MainForm : Form
         {
             var count = _repo.ListSessions(ao).Count;
             var name = _labelStore.Get(ao) ?? defaultNames[ao];
-            _sourceList.Items.Add(new AccountOrgItem(ao, name, count));
-            _destCombo.Items.Add(new AccountOrgItem(ao, name, count));
+            var item = new AccountOrgItem(ao, name, count);
+            _accountTabs.TabPages.Add(new TabPage(item.ToString()) { Tag = item });
+            _destCombo.Items.Add(item);
         }
 
-        SelectByAccountOrg(_sourceList.Items, i => _sourceList.SelectedIndex = i, previousSource, fallbackIndex: 0);
+        SelectTabByAccountOrg(previousSource);
         SelectByAccountOrg(_destCombo.Items, i => _destCombo.SelectedIndex = i, previousDest, fallbackIndex: _destCombo.Items.Count > 1 ? 1 : 0);
+        LoadSessions();
 
         SetStatus($"{_accountOrgs.Count} account/org folder(s) found.");
     }
 
-    static void SelectByAccountOrg(System.Collections.IList items, Action<int> setSelectedIndex, AccountOrg? target, int fallbackIndex)
+    void SelectTabByAccountOrg(AccountOrg? target)
+    {
+        if (_accountTabs.TabPages.Count == 0)
+            return;
+
+        if (target is not null)
+        {
+            foreach (TabPage page in _accountTabs.TabPages)
+            {
+                if (((AccountOrgItem)page.Tag!).AccountOrg == target)
+                {
+                    _accountTabs.SelectedTab = page;
+                    return;
+                }
+            }
+        }
+
+        _accountTabs.SelectedIndex = 0;
+    }
+
+    static void SelectByAccountOrg(IList items, Action<int> setSelectedIndex, AccountOrg? target, int fallbackIndex)
     {
         if (items.Count == 0)
             return;
@@ -203,9 +225,9 @@ public sealed class MainForm : Form
             setSelectedIndex(fallbackIndex);
     }
 
-    void RenameSelected(ListBox sourceList)
+    void RenameSelected()
     {
-        if (sourceList.SelectedItem is not AccountOrgItem item)
+        if (_accountTabs.SelectedTab?.Tag is not AccountOrgItem item)
             return;
 
         var newName = PromptDialog.Show(this, "Rename account/org",
@@ -221,7 +243,7 @@ public sealed class MainForm : Form
 
     void DeleteSelected()
     {
-        if (_repo is null || _sourceList.SelectedItem is not AccountOrgItem item)
+        if (_repo is null || _accountTabs.SelectedTab?.Tag is not AccountOrgItem item)
             return;
 
         if (item.SessionCount > 0)
@@ -256,7 +278,7 @@ public sealed class MainForm : Form
         _sessionsView.Items.Clear();
         _currentSessions.Clear();
 
-        if (_repo is null || _sourceList.SelectedItem is not AccountOrgItem item)
+        if (_repo is null || _accountTabs.SelectedTab?.Tag is not AccountOrgItem item)
             return;
 
         _currentSessions = [.. _repo.ListSessions(item.AccountOrg)];
@@ -325,7 +347,7 @@ public sealed class MainForm : Form
             SetStatus("Pick a destination account/org first.");
             return;
         }
-        if (_sourceList.SelectedItem is AccountOrgItem src && src.AccountOrg == dest.AccountOrg)
+        if (_accountTabs.SelectedTab?.Tag is AccountOrgItem src && src.AccountOrg == dest.AccountOrg)
         {
             SetStatus("Source and destination are the same account/org.");
             return;
@@ -361,6 +383,6 @@ public sealed class MainForm : Form
 
     sealed record AccountOrgItem(AccountOrg AccountOrg, string Name, int SessionCount)
     {
-        public override string ToString() => $"{Name}  ({SessionCount} session{(SessionCount == 1 ? "" : "s")})";
+        public override string ToString() => $"{Name}  ({SessionCount})";
     }
 }

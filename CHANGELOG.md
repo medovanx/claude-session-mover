@@ -3,6 +3,12 @@
 All notable changes to Claude Session Mover are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] - 2026-11-28
+
+### Changed
+- The source account/org list is now a row of tabs across the top instead of a wide list on the left — the sessions list gets the full window width.
+- New icon: a simple, bold double-chevron mark on a terracotta gradient — legible at every size from a 16px taskbar icon up, and it finally shows in the title bar and taskbar (the window wasn't loading the embedded icon before).
+
 ## [1.0.3] - 2026-11-28
 
 ### Changed
@@ -34,6 +40,7 @@ The first release.
 - Never touches the source file; an existing destination file is skipped unless "Overwrite" is checked.
 - Multi-select copy, and a Refresh button for when the Desktop app is adding sessions live.
 
+[1.0.4]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.4
 [1.0.3]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.3
 [1.0.2]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.2
 [1.0.1]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.1
