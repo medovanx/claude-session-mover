@@ -1,0 +1,115 @@
+<Window x:Class="ClaudeSessionMover.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Claude Session Mover"
+        Icon="Assets/app.ico"
+        Width="1180" Height="700" MinWidth="1020" MinHeight="640"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Padding" Value="14,8" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Opacity" Value="0.8" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="20" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="12" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="10" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Claude data folder -->
+        <DockPanel Grid.Row="0">
+            <TextBlock Text="&#xED25;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"
+                       Margin="0,0,8,0" DockPanel.Dock="Left" Opacity="0.7" />
+            <TextBlock Text="Claude data folder" VerticalAlignment="Center" Margin="0,0,12,0" DockPanel.Dock="Left" FontWeight="SemiBold" />
+            <ComboBox x:Name="RootCombo" DockPanel.Dock="Left" MinWidth="520" Padding="10,6" />
+        </DockPanel>
+
+        <!-- Accounts section -->
+        <StackPanel Grid.Row="2">
+            <TextBlock Text="Account / org" Style="{StaticResource SectionHeader}" />
+            <TabControl x:Name="AccountTabs" Height="38" Padding="12,6" />
+        </StackPanel>
+
+        <!-- Sessions section -->
+        <Grid Grid.Row="4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="8" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0">
+                <TextBlock Text="Sessions" Style="{StaticResource SectionHeader}" Margin="0" DockPanel.Dock="Left" VerticalAlignment="Center" />
+                <Button x:Name="DeleteSessionButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
+                        HorizontalAlignment="Right" ToolTip="Delete the selected session(s)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Delete session" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </DockPanel>
+            <DataGrid x:Name="SessionsGrid" Grid.Row="2"
+                      AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="True"
+                      SelectionMode="Extended" SelectionUnit="FullRow"
+                      GridLinesVisibility="Horizontal" HeadersVisibility="Column"
+                      RowHeight="32">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2.2*" />
+                    <DataGridTextColumn Header="Folder" Binding="{Binding Cwd}" Width="2*" />
+                    <DataGridTextColumn Header="Model" Binding="{Binding Model}" Width="*" />
+                    <DataGridTextColumn Header="Size" Binding="{Binding FormattedSize}" SortMemberPath="SizeBytes" Width="0.7*" />
+                    <DataGridTextColumn Header="Last activity" Binding="{Binding LastActivity, StringFormat={}{0:g}}" Width="*" />
+                    <DataGridCheckBoxColumn Header="Archived" Binding="{Binding IsArchived}" Width="0.7*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <!-- Destination + copy -->
+        <Border Grid.Row="6" Background="{DynamicResource ControlFillColorSecondaryBrush}" CornerRadius="6" Padding="16,14">
+            <DockPanel LastChildFill="True">
+                <TextBlock Text="&#xE8AB;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"
+                           Margin="0,0,8,0" DockPanel.Dock="Left" Opacity="0.7" />
+                <TextBlock Text="Destination account / org" VerticalAlignment="Center" Margin="0,0,12,0" DockPanel.Dock="Left" FontWeight="SemiBold" />
+                <Button x:Name="CopyButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Copy to destination" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="&#xE72A;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" ToolTip="Refresh">
+                    <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" />
+                </Button>
+                <ComboBox x:Name="DestCombo" Padding="10,6" />
+            </DockPanel>
+        </Border>
+
+        <!-- Overwrite + status -->
+        <DockPanel Grid.Row="8">
+            <CheckBox x:Name="OverwriteCheck" Content="Overwrite if already present at destination"
+                      VerticalAlignment="Center" DockPanel.Dock="Left" />
+        </DockPanel>
+
+        <DockPanel Grid.Row="10">
+            <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"
+                       Margin="0,0,8,0" DockPanel.Dock="Left" Opacity="0.6" FontSize="13" />
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" Opacity="0.85" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+    </Grid>
+</Window>

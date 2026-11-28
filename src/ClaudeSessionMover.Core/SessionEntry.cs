@@ -13,4 +13,11 @@ public sealed record SessionEntry(
     long SizeBytes)
 {
     public static readonly string FilePrefix = "local_";
+
+    public string FormattedSize => SizeBytes switch
+    {
+        < 1024 => $"{SizeBytes} B",
+        < 1024 * 1024 => $"{SizeBytes / 1024.0:0.#} KB",
+        _ => $"{SizeBytes / (1024.0 * 1024.0):0.#} MB",
+    };
 }

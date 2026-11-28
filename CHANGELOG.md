@@ -3,6 +3,20 @@
 All notable changes to Claude Session Mover are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-11-28
+
+Rewritten from WinForms to WPF on .NET 11, with a native Windows 11 look.
+
+### Added
+- **Delete session…** removes the selected session(s) from an account/org the same way Claude Desktop itself does: it deletes the `local_<id>.json` pointer and leaves a `deleted_<id>` tombstone, so a running Desktop app recognizes it as a real deletion. Confirms first and cannot be undone.
+- A **Size** column for each session, sortable like every other column (click a header to sort, click again to reverse).
+- Right-click a tab for **Rename this account/org…** and **Delete this account/org (if empty)…** — unambiguously tied to the tab, not floating buttons that looked like they acted on the session list.
+
+### Changed
+- Rebuilt the UI in WPF with .NET's Fluent theme (`ThemeMode="System"`), matching the rest of this account's apps (Sunplus Channel Studio): native Windows 11 styling, dark/light aware, Segoe Fluent Icons instead of text-only buttons, and real spacing between sections instead of a cramped WinForms layout.
+- Moved to .NET 11 and the latest C# language version.
+- The sessions list is a `DataGrid` now, with built-in column sorting and a checkbox column for Archived.
+
 ## [1.0.4] - 2026-11-28
 
 ### Changed
@@ -40,6 +54,7 @@ The first release.
 - Never touches the source file; an existing destination file is skipped unless "Overwrite" is checked.
 - Multi-select copy, and a Refresh button for when the Desktop app is adding sessions live.
 
+[2.0.0]: https://github.com/medovanx/claude-session-mover/releases/tag/v2.0.0
 [1.0.4]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.4
 [1.0.3]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.3
 [1.0.2]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.2

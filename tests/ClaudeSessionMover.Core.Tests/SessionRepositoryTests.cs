@@ -158,4 +158,48 @@ public class SessionRepositoryTests : IDisposable
         Assert.Equal(DeleteOutcome.NotEmpty, outcome);
         Assert.True(Directory.Exists(ao.Path));
     }
+
+    [Fact]
+    public void Deletes_a_session_and_leaves_a_tombstone_like_claude_desktop_does()
+    {
+        var ao = MakeAccountOrg("acct-a", "org-1");
+        WriteSession(ao, "88888888-8888-8888-8888-888888888888", "Goodbye");
+        var repo = new SessionRepository(_root);
+        var session = repo.ListSessions(ao)[0];
+
+        var deleted = repo.DeleteSession(ao, session);
+
+        Assert.True(deleted);
+        Assert.False(File.Exists(session.FilePath));
+        var tombstone = Path.Combine(ao.Path, "deleted_88888888-8888-8888-8888-888888888888");
+        Assert.True(File.Exists(tombstone));
+        Assert.True(long.Parse(File.ReadAllText(tombstone)) > 0);
+    }
+
+    [Fact]
+    public void Deleting_a_session_twice_reports_the_second_attempt_as_already_gone()
+    {
+        var ao = MakeAccountOrg("acct-a", "org-1");
+        WriteSession(ao, "99999999-9999-9999-9999-999999999999", "Once");
+        var repo = new SessionRepository(_root);
+        var session = repo.ListSessions(ao)[0];
+
+        Assert.True(repo.DeleteSession(ao, session));
+        Assert.False(repo.DeleteSession(ao, session));
+    }
+
+    [Theory]
+    [InlineData(0, "0 B")]
+    [InlineData(999, "999 B")]
+    [InlineData(1024, "1 KB")]
+    [InlineData(2560, "2.5 KB")]
+    [InlineData(1024 * 1024, "1 MB")]
+    [InlineData(5_242_880, "5 MB")]
+    public void Formats_a_sessions_size_for_display(long bytes, string expected)
+    {
+        var entry = new SessionEntry(FilePath: "", FileName: "", CliSessionId: "x", Title: "", Cwd: "",
+            Model: null, IsArchived: false, LastActivity: null, SizeBytes: bytes);
+
+        Assert.Equal(expected, entry.FormattedSize);
+    }
 }

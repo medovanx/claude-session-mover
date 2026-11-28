@@ -12,7 +12,7 @@ A small Windows utility that copies a Code-tab session's pointer file between th
 [![CI](https://img.shields.io/github/actions/workflow/status/medovanx/claude-session-mover/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/medovanx/claude-session-mover/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](LICENSE)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-16a34a?style=flat-square&logo=windows)
-![.NET 10](https://img.shields.io/badge/.NET-10-16a34a?style=flat-square&logo=dotnet)
+![.NET 11](https://img.shields.io/badge/.NET-11-16a34a?style=flat-square&logo=dotnet)
 
 </div>
 
@@ -27,12 +27,12 @@ Claude Session Mover is the same fix several people in that thread were scriptin
 ## Features
 
 - **Finds every account/org folder** Claude Desktop keeps under `%LocalAppData%\Claude-Data\<profile>\claude-code-sessions`, with how many sessions each one holds.
-- **Lists each session** with its title, working folder, model and last activity. Click a column header to sort by it, click again to reverse.
-- **No raw GUIDs.** Each account/org folder shows as "Account 1", "Account 2 – Org 2", and so on, instead of its GUIDs. Rename any of them (double-click, or **Rename…**) to something like "Personal" or "Work" — kept in a small file next to the tool, never inside Claude's own data.
+- **Lists each session** with its title, working folder, model, size and last activity. Click a column header to sort by it, click again to reverse.
+- **No raw GUIDs.** Each account/org folder shows as "Account 1", "Account 2 – Org 2", and so on, instead of its GUIDs. Right-click a tab for **Rename this account/org…**, to something like "Personal" or "Work" — kept in a small file next to the tool, never inside Claude's own data.
 - **Never touches your credentials.** Claude Desktop keeps no plaintext account email or org name on disk — only an encrypted OAuth token cache. This tool does not read or decrypt it; see [How it works](#how-it-works).
-- **Copies with one click**, into any other account/org folder, with multi-select for several sessions at once.
-- **Never deletes or moves a session.** A session already present at the destination is skipped unless you tick "Overwrite".
-- **Delete (if empty)…** removes an account/org folder once it holds no sessions — useful for cleaning up stale accounts after switching. It confirms first, shows the exact path, and refuses if the folder still has sessions in it.
+- **Copies with one click**, into any other account/org folder, with multi-select for several sessions at once. A session already present at the destination is skipped unless you tick "Overwrite".
+- **Delete session…** removes the selected session(s) the same way Claude Desktop itself does — a pointer file removed and a tombstone left behind, so a running Desktop app recognizes the deletion. Confirms first; cannot be undone.
+- **Delete this account/org (if empty)…**, on the tab's right-click menu, removes an account/org folder once it holds no sessions. Confirms first, shows the exact path, and refuses if the folder still has sessions in it.
 - **No admin rights, no network access.** It only reads and writes inside your own `Claude-Data` folder.
 
 ## Install
@@ -58,7 +58,7 @@ The account's email and organization name are not stored anywhere in that folder
 
 ## Build from source
 
-Requires the .NET 10 SDK on Windows.
+Requires the .NET 11 SDK on Windows.
 
 ```bash
 dotnet build ClaudeSessionMover.slnx -c Release
@@ -78,7 +78,7 @@ dotnet publish src/ClaudeSessionMover/ClaudeSessionMover.csproj -c Release -r wi
 Claude Session Mover/
 ├── src/
 │   ├── ClaudeSessionMover.Core/   Finding and copying session files (no Windows or UI code)
-│   └── ClaudeSessionMover/        The WinForms UI
+│   └── ClaudeSessionMover/        The WPF UI (Windows 11 Fluent theme)
 └── tests/
     └── ClaudeSessionMover.Core.Tests/
 ```

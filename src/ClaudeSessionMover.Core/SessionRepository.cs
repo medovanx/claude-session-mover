@@ -72,6 +72,23 @@ public sealed class SessionRepository(string sessionsRoot)
         return DeleteOutcome.Deleted;
     }
 
+    /// <summary>
+    /// Deletes a session the same way Claude Desktop itself does: remove its local_&lt;id&gt;.json
+    /// pointer and leave a "deleted_&lt;id&gt;" tombstone (just a millisecond timestamp) in its place,
+    /// so a running Desktop app recognizes it as a real deletion rather than a missing file.
+    /// </summary>
+    public bool DeleteSession(AccountOrg accountOrg, SessionEntry session)
+    {
+        if (!File.Exists(session.FilePath))
+            return false;
+
+        File.Delete(session.FilePath);
+
+        var tombstone = Path.Combine(accountOrg.Path, $"deleted_{session.CliSessionId}");
+        File.WriteAllText(tombstone, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds().ToString());
+        return true;
+    }
+
     /// <summary>Copies a session's pointer file into another account/org folder. Never touches the source.</summary>
     public CopyOutcome CopySession(SessionEntry session, AccountOrg destination, bool overwrite = false)
     {
