@@ -11,6 +11,7 @@ public sealed class MainForm : Form
 {
     readonly ComboBox _rootCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
     readonly ListBox _sourceList = new() { Dock = DockStyle.Fill, IntegralHeight = false };
+    readonly Button _renameButton = new() { Text = "Rename…", AutoSize = true };
     readonly ComboBox _destCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
     readonly ListView _sessionsView = new()
     {
@@ -24,6 +25,8 @@ public sealed class MainForm : Form
     readonly Button _copyButton = new() { Text = "Copy to destination →", AutoSize = true };
     readonly Button _refreshButton = new() { Text = "Refresh", AutoSize = true };
     readonly Label _statusLabel = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0) };
+
+    readonly AccountLabelStore _labelStore = new();
 
     IReadOnlyList<string> _roots = [];
     SessionRepository? _repo;
@@ -67,11 +70,13 @@ public sealed class MainForm : Form
         // Row 1: main split (accounts | sessions)
         var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 260 };
 
-        var leftPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2 };
+        var leftPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3 };
         leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         leftPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         leftPanel.Controls.Add(new Label { Text = "Source account / org", AutoSize = true, Font = new Font(Font, FontStyle.Bold) }, 0, 0);
         leftPanel.Controls.Add(_sourceList, 0, 1);
+        leftPanel.Controls.Add(_renameButton, 0, 2);
         split.Panel1.Controls.Add(leftPanel);
 
         var rightPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2 };
@@ -114,6 +119,8 @@ public sealed class MainForm : Form
     {
         _rootCombo.SelectedIndexChanged += (_, _) => LoadAccountOrgs();
         _sourceList.SelectedIndexChanged += (_, _) => LoadSessions();
+        _sourceList.DoubleClick += (_, _) => RenameSelected(_sourceList);
+        _renameButton.Click += (_, _) => RenameSelected(_sourceList);
         _refreshButton.Click += (_, _) => { LoadAccountOrgs(); SetStatus("Refreshed."); };
         _copyButton.Click += (_, _) => CopySelected();
     }
@@ -136,6 +143,10 @@ public sealed class MainForm : Form
 
     void LoadAccountOrgs()
     {
+        // Remember the current selections by identity, so a refresh doesn't silently jump elsewhere.
+        var previousSource = (_sourceList.SelectedItem as AccountOrgItem)?.AccountOrg;
+        var previousDest = (_destCombo.SelectedItem as AccountOrgItem)?.AccountOrg;
+
         _sourceList.Items.Clear();
         _destCombo.Items.Clear();
         _sessionsView.Items.Clear();
@@ -146,22 +157,57 @@ public sealed class MainForm : Form
 
         _repo = new SessionRepository(root);
         _accountOrgs = _repo.ListAccountOrgs();
+        var defaultNames = AccountOrgNaming.DefaultNames(_accountOrgs);
 
         foreach (var ao in _accountOrgs)
         {
             var count = _repo.ListSessions(ao).Count;
-            _sourceList.Items.Add(new AccountOrgItem(ao, count));
-            _destCombo.Items.Add(new AccountOrgItem(ao, count));
+            var name = _labelStore.Get(ao) ?? defaultNames[ao];
+            _sourceList.Items.Add(new AccountOrgItem(ao, name, count));
+            _destCombo.Items.Add(new AccountOrgItem(ao, name, count));
         }
 
-        if (_sourceList.Items.Count > 0)
-            _sourceList.SelectedIndex = 0;
-        if (_destCombo.Items.Count > 1)
-            _destCombo.SelectedIndex = 1;
-        else if (_destCombo.Items.Count > 0)
-            _destCombo.SelectedIndex = 0;
+        SelectByAccountOrg(_sourceList.Items, i => _sourceList.SelectedIndex = i, previousSource, fallbackIndex: 0);
+        SelectByAccountOrg(_destCombo.Items, i => _destCombo.SelectedIndex = i, previousDest, fallbackIndex: _destCombo.Items.Count > 1 ? 1 : 0);
 
         SetStatus($"{_accountOrgs.Count} account/org folder(s) found.");
+    }
+
+    static void SelectByAccountOrg(System.Collections.IList items, Action<int> setSelectedIndex, AccountOrg? target, int fallbackIndex)
+    {
+        if (items.Count == 0)
+            return;
+
+        if (target is not null)
+        {
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (((AccountOrgItem)items[i]!).AccountOrg == target)
+                {
+                    setSelectedIndex(i);
+                    return;
+                }
+            }
+        }
+
+        if (fallbackIndex < items.Count)
+            setSelectedIndex(fallbackIndex);
+    }
+
+    void RenameSelected(ListBox sourceList)
+    {
+        if (sourceList.SelectedItem is not AccountOrgItem item)
+            return;
+
+        var newName = PromptDialog.Show(this, "Rename account/org",
+            "A friendly name for this account/org folder (kept on this computer only):",
+            item.Name);
+
+        if (newName is null)
+            return;
+
+        _labelStore.Set(item.AccountOrg, newName);
+        LoadAccountOrgs();
     }
 
     void LoadSessions()
@@ -225,7 +271,7 @@ public sealed class MainForm : Form
                 skipped++;
         }
 
-        SetStatus($"Copied {copied} session(s) to {dest.AccountOrg.Label}" +
+        SetStatus($"Copied {copied} session(s) to {dest.Name}" +
                   (skipped > 0 ? $", {skipped} already present or destination missing." : ". Restart Claude Desktop to see it in the sidebar."));
 
         LoadAccountOrgs();
@@ -233,8 +279,8 @@ public sealed class MainForm : Form
 
     void SetStatus(string text) => _statusLabel.Text = text;
 
-    sealed record AccountOrgItem(AccountOrg AccountOrg, int SessionCount)
+    sealed record AccountOrgItem(AccountOrg AccountOrg, string Name, int SessionCount)
     {
-        public override string ToString() => $"{AccountOrg.Label}  ({SessionCount} session{(SessionCount == 1 ? "" : "s")})";
+        public override string ToString() => $"{Name}  ({SessionCount} session{(SessionCount == 1 ? "" : "s")})";
     }
 }

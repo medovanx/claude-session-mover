@@ -28,6 +28,7 @@ Claude Session Mover is the same fix several people in that thread were scriptin
 
 - **Finds every account/org folder** Claude Desktop keeps under `%LocalAppData%\Claude-Data\<profile>\claude-code-sessions`, with how many sessions each one holds.
 - **Lists each session** with its title, working folder, model and last activity, newest first.
+- **No raw GUIDs.** Each account/org folder gets a default name ("Account 1", "Account 2 – Org 2") and can be renamed to something like "Personal" or "Work" — Claude Desktop stores no readable account name on disk, so this is kept in a small file next to the tool, never inside Claude's own data.
 - **Copies with one click**, into any other account/org folder, with multi-select for several sessions at once.
 - **Never deletes or moves anything.** A session already present at the destination is skipped unless you tick "Overwrite".
 - **No admin rights, no network access.** It only reads and writes inside your own `Claude-Data` folder.
