@@ -69,8 +69,10 @@ dotnet test ClaudeSessionMover.slnx
 ```
 
 ```bash
-dotnet publish src/ClaudeSessionMover/ClaudeSessionMover.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+dotnet publish src/ClaudeSessionMover/ClaudeSessionMover.csproj -c Release -r win-x64 --self-contained -o publish
 ```
+
+(`-p:PublishSingleFile=true` currently crashes on launch — a WPF/.NET 11 incompatibility with `DirectWriteForwarder.dll`. Ship the folder it already is.)
 
 ### Project structure
 

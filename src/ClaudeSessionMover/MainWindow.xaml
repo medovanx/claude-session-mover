@@ -7,14 +7,58 @@
         WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
-        <Style x:Key="IconButton" TargetType="Button">
-            <Setter Property="Padding" Value="14,8" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-        </Style>
         <Style x:Key="SectionHeader" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Opacity" Value="0.8" />
             <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+        <Style x:Key="GridCell" TargetType="DataGridCell" BasedOn="{StaticResource {x:Type DataGridCell}}">
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        </Style>
+        <!-- A text column's TextBlock ignores the cell's VerticalContentAlignment; centre it directly. -->
+        <Style x:Key="CellText" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="10,0" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="CellCheck" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="AccountTab" TargetType="TabItem">
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" CornerRadius="6" Padding="16,8,16,5" BorderThickness="1"
+                                Background="Transparent" BorderBrush="Transparent">
+                            <StackPanel>
+                                <ContentPresenter ContentSource="Header" HorizontalAlignment="Center"
+                                                  TextElement.Foreground="{TemplateBinding Foreground}" />
+                                <Border x:Name="Accent" Height="3" Width="20" CornerRadius="1.5" Margin="0,5,0,0"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+                                <Setter TargetName="Accent" Property="Visibility" Value="Visible" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Window.Resources>
 
@@ -44,7 +88,14 @@
         <!-- Accounts section -->
         <StackPanel Grid.Row="2">
             <TextBlock Text="Account / org" Style="{StaticResource SectionHeader}" />
-            <TabControl x:Name="AccountTabs" Height="38" Padding="12,6" />
+            <!-- Only the tab strip: the sessions grid below is the shared "content" for every tab. -->
+            <TabControl x:Name="AccountTabs" ItemContainerStyle="{StaticResource AccountTab}">
+                <TabControl.Template>
+                    <ControlTemplate TargetType="TabControl">
+                        <TabPanel IsItemsHost="True" Margin="0,0,0,6" />
+                    </ControlTemplate>
+                </TabControl.Template>
+            </TabControl>
         </StackPanel>
 
         <!-- Sessions section -->
@@ -56,7 +107,7 @@
             </Grid.RowDefinitions>
             <DockPanel Grid.Row="0">
                 <TextBlock Text="Sessions" Style="{StaticResource SectionHeader}" Margin="0" DockPanel.Dock="Left" VerticalAlignment="Center" />
-                <Button x:Name="DeleteSessionButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
+                <Button x:Name="DeleteSessionButton" DockPanel.Dock="Right" Padding="14,8"
                         HorizontalAlignment="Right" ToolTip="Delete the selected session(s)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE74D;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
@@ -69,14 +120,14 @@
                       CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="True"
                       SelectionMode="Extended" SelectionUnit="FullRow"
                       GridLinesVisibility="Horizontal" HeadersVisibility="Column"
-                      RowHeight="32">
+                      RowHeight="34" CellStyle="{StaticResource GridCell}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2.2*" />
-                    <DataGridTextColumn Header="Folder" Binding="{Binding Cwd}" Width="2*" />
-                    <DataGridTextColumn Header="Model" Binding="{Binding Model}" Width="*" />
-                    <DataGridTextColumn Header="Size" Binding="{Binding FormattedSize}" SortMemberPath="SizeBytes" Width="0.7*" />
-                    <DataGridTextColumn Header="Last activity" Binding="{Binding LastActivity, StringFormat={}{0:g}}" Width="*" />
-                    <DataGridCheckBoxColumn Header="Archived" Binding="{Binding IsArchived}" Width="0.7*" />
+                    <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2.2*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Folder" Binding="{Binding Cwd}" Width="2*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Model" Binding="{Binding Model}" Width="*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Size" Binding="{Binding FormattedSize}" SortMemberPath="SizeBytes" Width="0.7*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridTextColumn Header="Last activity" Binding="{Binding LastActivity, StringFormat={}{0:g}}" Width="*" ElementStyle="{StaticResource CellText}" />
+                    <DataGridCheckBoxColumn Header="Archived" Binding="{Binding IsArchived}" Width="0.7*" ElementStyle="{StaticResource CellCheck}" />
                 </DataGrid.Columns>
             </DataGrid>
         </Grid>
@@ -87,13 +138,14 @@
                 <TextBlock Text="&#xE8AB;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"
                            Margin="0,0,8,0" DockPanel.Dock="Left" Opacity="0.7" />
                 <TextBlock Text="Destination account / org" VerticalAlignment="Center" Margin="0,0,12,0" DockPanel.Dock="Left" FontWeight="SemiBold" />
-                <Button x:Name="CopyButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}">
+                <Button x:Name="CopyButton" DockPanel.Dock="Right" Padding="16,8" Margin="8,0,0,0"
+                        Style="{DynamicResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Copy to destination" VerticalAlignment="Center" Margin="0,0,8,0" />
                         <TextBlock Text="&#xE72A;" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="RefreshButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" ToolTip="Refresh">
+                <Button x:Name="RefreshButton" DockPanel.Dock="Right" Padding="10,8" Margin="8,0,0,0" ToolTip="Refresh">
                     <TextBlock Text="&#xE72C;" FontFamily="{StaticResource IconFont}" />
                 </Button>
                 <ComboBox x:Name="DestCombo" Padding="10,6" />

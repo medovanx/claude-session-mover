@@ -3,6 +3,14 @@
 All notable changes to Claude Session Mover are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] - 2026-11-28
+
+### Fixed
+- "Copy to destination" now uses the Fluent theme's accent style, so the primary action actually stands out instead of looking like every other button.
+- Session rows in the grid are vertically centered instead of sitting flush against the top of each row.
+- Account tabs look and behave like tabs: a hover highlight, and the selected one gets a filled background, bold text and an accent underline.
+- `dotnet publish ... -p:PublishSingleFile=true` crashed on launch (`BadImageFormatException` on `DirectWriteForwarder.dll`) — a WPF/.NET 11 single-file incompatibility. Releases now ship the regular self-contained folder output instead, zipped.
+
 ## [2.0.0] - 2026-11-28
 
 Rewritten from WinForms to WPF on .NET 11, with a native Windows 11 look.
@@ -54,6 +62,7 @@ The first release.
 - Never touches the source file; an existing destination file is skipped unless "Overwrite" is checked.
 - Multi-select copy, and a Refresh button for when the Desktop app is adding sessions live.
 
+[2.0.1]: https://github.com/medovanx/claude-session-mover/releases/tag/v2.0.1
 [2.0.0]: https://github.com/medovanx/claude-session-mover/releases/tag/v2.0.0
 [1.0.4]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.4
 [1.0.3]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.3
