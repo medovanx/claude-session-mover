@@ -3,6 +3,12 @@
 All notable changes to Claude Session Mover are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] - 2026-11-28
+
+### Added
+- A screenshot of the app in the README.
+- The first release built and published by the release workflow: one self-contained `ClaudeSessionMover.exe`.
+
 ## [2.0.1] - 2026-11-28
 
 ### Fixed
@@ -65,6 +71,7 @@ The first release.
 - Never touches the source file; an existing destination file is skipped unless "Overwrite" is checked.
 - Multi-select copy, and a Refresh button for when the Desktop app is adding sessions live.
 
+[2.0.2]: https://github.com/medovanx/claude-session-mover/releases/tag/v2.0.2
 [2.0.1]: https://github.com/medovanx/claude-session-mover/releases/tag/v2.0.1
 [2.0.0]: https://github.com/medovanx/claude-session-mover/releases/tag/v2.0.0
 [1.0.4]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.4

@@ -14,6 +14,10 @@ A small Windows utility that copies a Code-tab session's pointer file between th
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-16a34a?style=flat-square&logo=windows)
 ![.NET 11](https://img.shields.io/badge/.NET-11-16a34a?style=flat-square&logo=dotnet)
 
+<img src="docs/screenshots/main-window.png" alt="Claude Session Mover's main window: account tabs, the sessions list, and the destination picker" width="860">
+
+<sub>Session titles, folders and the data path are blurred.</sub>
+
 </div>
 
 ---
