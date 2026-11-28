@@ -5,3 +5,7 @@ TestResults/
 .vs/
 *.user
 desktop.ini
+out-release/
+out-sf/
+publish2/
+*.zip

@@ -9,7 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - "Copy to destination" now uses the Fluent theme's accent style, so the primary action actually stands out instead of looking like every other button.
 - Session rows in the grid are vertically centered instead of sitting flush against the top of each row.
 - Account tabs look and behave like tabs: a hover highlight, and the selected one gets a filled background, bold text and an accent underline.
-- `dotnet publish ... -p:PublishSingleFile=true` crashed on launch (`BadImageFormatException` on `DirectWriteForwarder.dll`) — a WPF/.NET 11 single-file incompatibility. Releases now ship the regular self-contained folder output instead, zipped.
+- The single-file exe crashed on launch (`BadImageFormatException` on WPF's mixed-mode `DirectWriteForwarder.dll`). It now publishes with `IncludeAllContentForSelfExtract`, and releases ship one `ClaudeSessionMover.exe`.
+
+### Added
+- Pushing a version tag builds, tests and publishes the release exe automatically (`.github/workflows/release.yml`).
 
 ## [2.0.0] - 2026-11-28
 

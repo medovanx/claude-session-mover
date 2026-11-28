@@ -37,7 +37,7 @@ Claude Session Mover is the same fix several people in that thread were scriptin
 
 ## Install
 
-1. Download **`ClaudeSessionMover.exe`** from the [latest release](https://github.com/medovanx/claude-session-mover/releases/latest).
+1. Download **`ClaudeSessionMover.exe`** from the [latest release](https://github.com/medovanx/claude-session-mover/releases/latest). It's a single self-contained file.
 2. Put it somewhere permanent and run it. Close Claude Desktop first if you're about to copy a session that's currently open, so nothing is mid-write.
 3. After copying, restart Claude Desktop (or switch Code tabs) for the sidebar to pick up the change.
 
@@ -69,10 +69,12 @@ dotnet test ClaudeSessionMover.slnx
 ```
 
 ```bash
-dotnet publish src/ClaudeSessionMover/ClaudeSessionMover.csproj -c Release -r win-x64 --self-contained -o publish
+dotnet publish src/ClaudeSessionMover/ClaudeSessionMover.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o publish
 ```
 
-(`-p:PublishSingleFile=true` currently crashes on launch — a WPF/.NET 11 incompatibility with `DirectWriteForwarder.dll`. Ship the folder it already is.)
+`IncludeAllContentForSelfExtract` is required: WPF's `DirectWriteForwarder.dll` is mixed-mode and fails to load from inside the bundle.
+
+Pushing a `vX.Y.Z` tag that matches `<Version>` in `Directory.Build.props` runs the release workflow, which tests, publishes this exe and creates the GitHub release with notes from `CHANGELOG.md`.
 
 ### Project structure
 
