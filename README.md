@@ -1,0 +1,83 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="Claude Session Mover icon">
+
+# Claude Session Mover
+
+**Make a Claude Desktop session show up in another account's sidebar.**
+
+A small Windows utility that copies a Code-tab session's pointer file between the account/org folders Claude Desktop keeps on disk, so a session created under one account or org also appears in another's sidebar.
+
+[![Release](https://img.shields.io/github/v/release/medovanx/claude-session-mover?style=flat-square&color=16a34a)](https://github.com/medovanx/claude-session-mover/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/medovanx/claude-session-mover/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/medovanx/claude-session-mover/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-16a34a?style=flat-square)](LICENSE)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-16a34a?style=flat-square&logo=windows)
+![.NET 10](https://img.shields.io/badge/.NET-10-16a34a?style=flat-square&logo=dotnet)
+
+</div>
+
+---
+
+## Why
+
+Claude Desktop's Code tab sidebar only lists the sessions sitting under whichever account and organization you're currently signed in as. Switch accounts, or switch organization under the same account, and sessions created under the other one vanish from the sidebar — even though their transcripts are still on disk and `claude --resume <id>` can still open them from a terminal. This is tracked upstream as [anthropics/claude-code#74662](https://github.com/anthropics/claude-code/issues/74662); as of writing there is no official fix, and the built-in `claude://resume` deep link only recovers CLI-created sessions, not ones created in Desktop.
+
+Claude Session Mover is the same fix several people in that thread were scripting by hand, wrapped in a small UI: it finds a session's `local_<id>.json` pointer file wherever it lives and copies it into another account/org folder. The copy never touches the original, so the session keeps showing under its first account too.
+
+## Features
+
+- **Finds every account/org folder** Claude Desktop keeps under `%LocalAppData%\Claude-Data\<profile>\claude-code-sessions`, with how many sessions each one holds.
+- **Lists each session** with its title, working folder, model and last activity, newest first.
+- **Copies with one click**, into any other account/org folder, with multi-select for several sessions at once.
+- **Never deletes or moves anything.** A session already present at the destination is skipped unless you tick "Overwrite".
+- **No admin rights, no network access.** It only reads and writes inside your own `Claude-Data` folder.
+
+## Install
+
+1. Download **`ClaudeSessionMover.exe`** from the [latest release](https://github.com/medovanx/claude-session-mover/releases/latest).
+2. Put it somewhere permanent and run it. Close Claude Desktop first if you're about to copy a session that's currently open, so nothing is mid-write.
+3. After copying, restart Claude Desktop (or switch Code tabs) for the sidebar to pick up the change.
+
+The exe is self-contained, so you don't need to install .NET.
+
+## Usage
+
+1. Pick the **source account/org** on the left — the one the session currently lives under.
+2. Select one or more **sessions** in the list on the right.
+3. Pick the **destination account/org** at the bottom.
+4. Click **Copy to destination**.
+
+## How it works
+
+Claude Desktop keeps each session as a JSON file named `local_<guid>.json`, holding its title, working folder, model and metadata — no account or org id inside the file itself. Which account's sidebar shows it is decided purely by the folder it sits in: `claude-code-sessions\<accountGuid>\<orgGuid>\`. Copying the file into another `<accountGuid>\<orgGuid>\` folder is therefore enough to make it appear there too; nothing else needs to change.
+
+## Build from source
+
+Requires the .NET 10 SDK on Windows.
+
+```bash
+dotnet build ClaudeSessionMover.slnx -c Release
+```
+
+```bash
+dotnet test ClaudeSessionMover.slnx
+```
+
+```bash
+dotnet publish src/ClaudeSessionMover/ClaudeSessionMover.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+```
+
+### Project structure
+
+```
+Claude Session Mover/
+├── src/
+│   ├── ClaudeSessionMover.Core/   Finding and copying session files (no Windows or UI code)
+│   └── ClaudeSessionMover/        The WinForms UI
+└── tests/
+    └── ClaudeSessionMover.Core.Tests/
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -1,0 +1,240 @@
+using ClaudeSessionMover.Core;
+
+namespace ClaudeSessionMover;
+
+/// <summary>
+/// Copies a Claude Desktop Code-tab session's pointer file from one account/org folder to
+/// another, so the session shows up in a different account's sidebar. Built in code, not the
+/// WinForms designer.
+/// </summary>
+public sealed class MainForm : Form
+{
+    readonly ComboBox _rootCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+    readonly ListBox _sourceList = new() { Dock = DockStyle.Fill, IntegralHeight = false };
+    readonly ComboBox _destCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+    readonly ListView _sessionsView = new()
+    {
+        Dock = DockStyle.Fill,
+        View = View.Details,
+        FullRowSelect = true,
+        MultiSelect = true,
+        HideSelection = false,
+    };
+    readonly CheckBox _overwriteCheck = new() { Text = "Overwrite if already present at destination", AutoSize = true };
+    readonly Button _copyButton = new() { Text = "Copy to destination →", AutoSize = true };
+    readonly Button _refreshButton = new() { Text = "Refresh", AutoSize = true };
+    readonly Label _statusLabel = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 0, 0) };
+
+    IReadOnlyList<string> _roots = [];
+    SessionRepository? _repo;
+    IReadOnlyList<AccountOrg> _accountOrgs = [];
+    List<SessionEntry> _currentSessions = [];
+
+    public MainForm()
+    {
+        Text = "Claude Session Mover";
+        MinimumSize = new Size(980, 620);
+        StartPosition = FormStartPosition.CenterScreen;
+        Font = new Font("Segoe UI", 9f);
+
+        BuildLayout();
+        WireEvents();
+        LoadRoots();
+    }
+
+    void BuildLayout()
+    {
+        var root = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 4,
+            Padding = new Padding(10),
+        };
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+        // Row 0: data root picker
+        var rootRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true };
+        rootRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        rootRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        rootRow.Controls.Add(new Label { Text = "Claude data folder:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 8, 0) }, 0, 0);
+        rootRow.Controls.Add(_rootCombo, 1, 0);
+        root.Controls.Add(rootRow, 0, 0);
+
+        // Row 1: main split (accounts | sessions)
+        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 260 };
+
+        var leftPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2 };
+        leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        leftPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        leftPanel.Controls.Add(new Label { Text = "Source account / org", AutoSize = true, Font = new Font(Font, FontStyle.Bold) }, 0, 0);
+        leftPanel.Controls.Add(_sourceList, 0, 1);
+        split.Panel1.Controls.Add(leftPanel);
+
+        var rightPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2 };
+        rightPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        rightPanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        rightPanel.Controls.Add(new Label { Text = "Sessions in this account / org", AutoSize = true, Font = new Font(Font, FontStyle.Bold) }, 0, 0);
+        _sessionsView.Columns.Add("Title", 320);
+        _sessionsView.Columns.Add("Folder", 260);
+        _sessionsView.Columns.Add("Model", 130);
+        _sessionsView.Columns.Add("Last activity", 150);
+        _sessionsView.Columns.Add("Archived", 70);
+        rightPanel.Controls.Add(_sessionsView, 0, 1);
+        split.Panel2.Controls.Add(rightPanel);
+
+        root.Controls.Add(split, 0, 1);
+
+        // Row 2: destination + copy
+        var actionRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, AutoSize = true };
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        actionRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        actionRow.Controls.Add(new Label { Text = "Destination account / org:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 6, 8, 0) }, 0, 0);
+        actionRow.Controls.Add(_destCombo, 1, 0);
+        actionRow.Controls.Add(_refreshButton, 2, 0);
+        actionRow.Controls.Add(_copyButton, 3, 0);
+        root.Controls.Add(actionRow, 0, 2);
+
+        var bottomRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, AutoSize = true };
+        bottomRow.Controls.Add(_overwriteCheck, 0, 0);
+        bottomRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        bottomRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        bottomRow.Controls.Add(_statusLabel, 1, 0);
+        root.Controls.Add(bottomRow, 0, 3);
+
+        Controls.Add(root);
+    }
+
+    void WireEvents()
+    {
+        _rootCombo.SelectedIndexChanged += (_, _) => LoadAccountOrgs();
+        _sourceList.SelectedIndexChanged += (_, _) => LoadSessions();
+        _refreshButton.Click += (_, _) => { LoadAccountOrgs(); SetStatus("Refreshed."); };
+        _copyButton.Click += (_, _) => CopySelected();
+    }
+
+    void LoadRoots()
+    {
+        _roots = ClaudeDataLocator.FindSessionRoots();
+        _rootCombo.Items.Clear();
+        foreach (var r in _roots)
+            _rootCombo.Items.Add(r);
+
+        if (_roots.Count == 0)
+        {
+            SetStatus("No Claude Desktop data folder found under %LocalAppData%\\Claude-Data.");
+            return;
+        }
+
+        _rootCombo.SelectedIndex = 0;
+    }
+
+    void LoadAccountOrgs()
+    {
+        _sourceList.Items.Clear();
+        _destCombo.Items.Clear();
+        _sessionsView.Items.Clear();
+        _currentSessions.Clear();
+
+        if (_rootCombo.SelectedItem is not string root)
+            return;
+
+        _repo = new SessionRepository(root);
+        _accountOrgs = _repo.ListAccountOrgs();
+
+        foreach (var ao in _accountOrgs)
+        {
+            var count = _repo.ListSessions(ao).Count;
+            _sourceList.Items.Add(new AccountOrgItem(ao, count));
+            _destCombo.Items.Add(new AccountOrgItem(ao, count));
+        }
+
+        if (_sourceList.Items.Count > 0)
+            _sourceList.SelectedIndex = 0;
+        if (_destCombo.Items.Count > 1)
+            _destCombo.SelectedIndex = 1;
+        else if (_destCombo.Items.Count > 0)
+            _destCombo.SelectedIndex = 0;
+
+        SetStatus($"{_accountOrgs.Count} account/org folder(s) found.");
+    }
+
+    void LoadSessions()
+    {
+        _sessionsView.Items.Clear();
+        _currentSessions.Clear();
+
+        if (_repo is null || _sourceList.SelectedItem is not AccountOrgItem item)
+            return;
+
+        _currentSessions = [.. _repo.ListSessions(item.AccountOrg)];
+        foreach (var s in _currentSessions)
+        {
+            var lvi = new ListViewItem(s.Title)
+            {
+                Tag = s,
+            };
+            lvi.SubItems.Add(s.Cwd);
+            lvi.SubItems.Add(s.Model ?? "");
+            lvi.SubItems.Add(s.LastActivity?.LocalDateTime.ToString("g") ?? "");
+            lvi.SubItems.Add(s.IsArchived ? "Yes" : "");
+            _sessionsView.Items.Add(lvi);
+        }
+    }
+
+    void CopySelected()
+    {
+        if (_repo is null)
+        {
+            SetStatus("Pick a Claude data folder first.");
+            return;
+        }
+        if (_destCombo.SelectedItem is not AccountOrgItem dest)
+        {
+            SetStatus("Pick a destination account/org first.");
+            return;
+        }
+        if (_sourceList.SelectedItem is AccountOrgItem src && src.AccountOrg == dest.AccountOrg)
+        {
+            SetStatus("Source and destination are the same account/org.");
+            return;
+        }
+
+        var selected = _sessionsView.SelectedItems.Cast<ListViewItem>()
+            .Select(i => (SessionEntry)i.Tag!)
+            .ToList();
+
+        if (selected.Count == 0)
+        {
+            SetStatus("Select one or more sessions to copy first.");
+            return;
+        }
+
+        int copied = 0, skipped = 0;
+        foreach (var session in selected)
+        {
+            var outcome = _repo.CopySession(session, dest.AccountOrg, _overwriteCheck.Checked);
+            if (outcome == CopyOutcome.Copied)
+                copied++;
+            else
+                skipped++;
+        }
+
+        SetStatus($"Copied {copied} session(s) to {dest.AccountOrg.Label}" +
+                  (skipped > 0 ? $", {skipped} already present or destination missing." : ". Restart Claude Desktop to see it in the sidebar."));
+
+        LoadAccountOrgs();
+    }
+
+    void SetStatus(string text) => _statusLabel.Text = text;
+
+    sealed record AccountOrgItem(AccountOrg AccountOrg, int SessionCount)
+    {
+        public override string ToString() => $"{AccountOrg.Label}  ({SessionCount} session{(SessionCount == 1 ? "" : "s")})";
+    }
+}

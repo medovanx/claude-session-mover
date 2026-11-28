@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ClaudeSessionMover.Core/ClaudeSessionMover.Core.csproj" />
+    <Project Path="src/ClaudeSessionMover/ClaudeSessionMover.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ClaudeSessionMover.Core.Tests/ClaudeSessionMover.Core.Tests.csproj" />
+  </Folder>
+</Solution>

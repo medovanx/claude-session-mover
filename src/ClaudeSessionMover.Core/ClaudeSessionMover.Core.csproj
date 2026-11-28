@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Finds and copies Claude Desktop session pointer files between account/org folders, with no UI dependencies, so it can be unit tested anywhere. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ClaudeSessionMover.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>
