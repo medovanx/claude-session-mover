@@ -1,3 +1,4 @@
+using System.Collections;
 using ClaudeSessionMover.Core;
 
 namespace ClaudeSessionMover;
@@ -12,6 +13,7 @@ public sealed class MainForm : Form
     readonly ComboBox _rootCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
     readonly ListBox _sourceList = new() { Dock = DockStyle.Fill, IntegralHeight = false };
     readonly Button _renameButton = new() { Text = "Rename…", AutoSize = true };
+    readonly Button _deleteButton = new() { Text = "Delete (if empty)…", AutoSize = true };
     readonly ComboBox _destCombo = new() { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
     readonly ListView _sessionsView = new()
     {
@@ -32,6 +34,8 @@ public sealed class MainForm : Form
     SessionRepository? _repo;
     IReadOnlyList<AccountOrg> _accountOrgs = [];
     List<SessionEntry> _currentSessions = [];
+    int _sortColumn = -1;
+    bool _sortAscending = true;
 
     public MainForm()
     {
@@ -76,7 +80,10 @@ public sealed class MainForm : Form
         leftPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         leftPanel.Controls.Add(new Label { Text = "Source account / org", AutoSize = true, Font = new Font(Font, FontStyle.Bold) }, 0, 0);
         leftPanel.Controls.Add(_sourceList, 0, 1);
-        leftPanel.Controls.Add(_renameButton, 0, 2);
+        var leftButtonRow = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.LeftToRight };
+        leftButtonRow.Controls.Add(_renameButton);
+        leftButtonRow.Controls.Add(_deleteButton);
+        leftPanel.Controls.Add(leftButtonRow, 0, 2);
         split.Panel1.Controls.Add(leftPanel);
 
         var rightPanel = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 2 };
@@ -121,8 +128,10 @@ public sealed class MainForm : Form
         _sourceList.SelectedIndexChanged += (_, _) => LoadSessions();
         _sourceList.DoubleClick += (_, _) => RenameSelected(_sourceList);
         _renameButton.Click += (_, _) => RenameSelected(_sourceList);
+        _deleteButton.Click += (_, _) => DeleteSelected();
         _refreshButton.Click += (_, _) => { LoadAccountOrgs(); SetStatus("Refreshed."); };
         _copyButton.Click += (_, _) => CopySelected();
+        _sessionsView.ColumnClick += OnSessionsColumnClick;
     }
 
     void LoadRoots()
@@ -161,12 +170,10 @@ public sealed class MainForm : Form
 
         foreach (var ao in _accountOrgs)
         {
-            var sessions = _repo.ListSessions(ao);
-            var name = _labelStore.Get(ao)
-                ?? AccountOrgNaming.SuggestNameFromSessions(sessions)
-                ?? defaultNames[ao];
-            _sourceList.Items.Add(new AccountOrgItem(ao, name, sessions.Count));
-            _destCombo.Items.Add(new AccountOrgItem(ao, name, sessions.Count));
+            var count = _repo.ListSessions(ao).Count;
+            var name = _labelStore.Get(ao) ?? defaultNames[ao];
+            _sourceList.Items.Add(new AccountOrgItem(ao, name, count));
+            _destCombo.Items.Add(new AccountOrgItem(ao, name, count));
         }
 
         SelectByAccountOrg(_sourceList.Items, i => _sourceList.SelectedIndex = i, previousSource, fallbackIndex: 0);
@@ -212,6 +219,38 @@ public sealed class MainForm : Form
         LoadAccountOrgs();
     }
 
+    void DeleteSelected()
+    {
+        if (_repo is null || _sourceList.SelectedItem is not AccountOrgItem item)
+            return;
+
+        if (item.SessionCount > 0)
+        {
+            SetStatus($"\"{item.Name}\" still has {item.SessionCount} session(s) — only an empty account/org can be deleted.");
+            return;
+        }
+
+        var confirm = MessageBox.Show(this,
+            $"Delete the empty account/org folder \"{item.Name}\"?\n\n{item.AccountOrg.Path}\n\nThis cannot be undone.",
+            "Delete account/org", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+
+        if (confirm != DialogResult.Yes)
+            return;
+
+        var outcome = _repo.DeleteEmptyAccountOrg(item.AccountOrg);
+        if (outcome == DeleteOutcome.Deleted)
+        {
+            _labelStore.Remove(item.AccountOrg);
+            SetStatus($"Deleted \"{item.Name}\".");
+        }
+        else
+        {
+            SetStatus($"Could not delete \"{item.Name}\" ({outcome}).");
+        }
+
+        LoadAccountOrgs();
+    }
+
     void LoadSessions()
     {
         _sessionsView.Items.Clear();
@@ -232,6 +271,45 @@ public sealed class MainForm : Form
             lvi.SubItems.Add(s.LastActivity?.LocalDateTime.ToString("g") ?? "");
             lvi.SubItems.Add(s.IsArchived ? "Yes" : "");
             _sessionsView.Items.Add(lvi);
+        }
+
+        _sortColumn = -1;
+        _sessionsView.ListViewItemSorter = null;
+    }
+
+    void OnSessionsColumnClick(object? sender, ColumnClickEventArgs e)
+    {
+        if (e.Column == _sortColumn)
+            _sortAscending = !_sortAscending;
+        else
+        {
+            _sortColumn = e.Column;
+            _sortAscending = true;
+        }
+
+        _sessionsView.ListViewItemSorter = new SessionListViewComparer(_sortColumn, _sortAscending);
+        _sessionsView.Sort();
+    }
+
+    /// <summary>Sorts the sessions ListView by the clicked column, typed by the underlying <see cref="SessionEntry"/> rather than its displayed text.</summary>
+    sealed class SessionListViewComparer(int column, bool ascending) : IComparer
+    {
+        public int Compare(object? x, object? y)
+        {
+            var a = (SessionEntry)((ListViewItem)x!).Tag!;
+            var b = (SessionEntry)((ListViewItem)y!).Tag!;
+
+            int result = column switch
+            {
+                0 => string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase),
+                1 => string.Compare(a.Cwd, b.Cwd, StringComparison.OrdinalIgnoreCase),
+                2 => string.Compare(a.Model, b.Model, StringComparison.OrdinalIgnoreCase),
+                3 => Comparer<DateTimeOffset>.Default.Compare(a.LastActivity ?? DateTimeOffset.MinValue, b.LastActivity ?? DateTimeOffset.MinValue),
+                4 => a.IsArchived.CompareTo(b.IsArchived),
+                _ => 0,
+            };
+
+            return ascending ? result : -result;
         }
     }
 

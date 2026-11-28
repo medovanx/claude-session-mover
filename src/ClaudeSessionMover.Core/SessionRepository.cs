@@ -54,6 +54,24 @@ public sealed class SessionRepository(string sessionsRoot)
         return matches;
     }
 
+    /// <summary>Deletes an account/org folder that has no sessions left in it, and its parent account folder too if that was its last org.</summary>
+    public DeleteOutcome DeleteEmptyAccountOrg(AccountOrg accountOrg)
+    {
+        if (!Directory.Exists(accountOrg.Path))
+            return DeleteOutcome.NotFound;
+
+        if (ListSessions(accountOrg).Count > 0)
+            return DeleteOutcome.NotEmpty;
+
+        Directory.Delete(accountOrg.Path, recursive: true);
+
+        var accountDir = Path.GetDirectoryName(accountOrg.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        if (accountDir is not null && Directory.Exists(accountDir) && Directory.GetDirectories(accountDir).Length == 0)
+            Directory.Delete(accountDir, recursive: true);
+
+        return DeleteOutcome.Deleted;
+    }
+
     /// <summary>Copies a session's pointer file into another account/org folder. Never touches the source.</summary>
     public CopyOutcome CopySession(SessionEntry session, AccountOrg destination, bool overwrite = false)
     {
@@ -129,4 +147,11 @@ public enum CopyOutcome
     Copied,
     AlreadyExists,
     DestinationMissing,
+}
+
+public enum DeleteOutcome
+{
+    Deleted,
+    NotEmpty,
+    NotFound,
 }

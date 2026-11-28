@@ -3,6 +3,15 @@
 All notable changes to Claude Session Mover are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] - 2026-11-28
+
+### Changed
+- Reverted the folder-guessed account/org names from 1.0.2 — back to plain "Account N" / "Account N – Org M", per feedback that the guesses were more confusing than the hashes they replaced. Manual rename is still there.
+
+### Added
+- **Delete (if empty)…** for an account/org folder with zero sessions — confirms first, shows the full path, deletes the folder (and its parent account folder too, if that was its last org), and is refused if the folder still has sessions.
+- Click a column header in the sessions list to sort by it (title, folder, model, last activity, archived); click again to reverse.
+
 ## [1.0.2] - 2026-11-28
 
 ### Changed
@@ -25,6 +34,7 @@ The first release.
 - Never touches the source file; an existing destination file is skipped unless "Overwrite" is checked.
 - Multi-select copy, and a Refresh button for when the Desktop app is adding sessions live.
 
+[1.0.3]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.3
 [1.0.2]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.2
 [1.0.1]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.1
 [1.0.0]: https://github.com/medovanx/claude-session-mover/releases/tag/v1.0.0

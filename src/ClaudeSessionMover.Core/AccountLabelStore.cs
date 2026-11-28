@@ -34,6 +34,8 @@ public sealed class AccountLabelStore
         Save();
     }
 
+    public void Remove(AccountOrg accountOrg) => Set(accountOrg, "");
+
     static string Key(AccountOrg a) => $"{a.AccountId}|{a.OrgId}";
 
     static Dictionary<string, string> Load(string path)

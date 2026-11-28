@@ -119,4 +119,43 @@ public class SessionRepositoryTests : IDisposable
         var forced = repo.CopySession(session, dest, overwrite: true);
         Assert.Equal(CopyOutcome.Copied, forced);
     }
+
+    [Fact]
+    public void Deletes_an_empty_account_org_and_its_now_empty_parent()
+    {
+        var ao = MakeAccountOrg("acct-a", "org-1");
+        var repo = new SessionRepository(_root);
+
+        var outcome = repo.DeleteEmptyAccountOrg(ao);
+
+        Assert.Equal(DeleteOutcome.Deleted, outcome);
+        Assert.False(Directory.Exists(ao.Path));
+        Assert.False(Directory.Exists(Path.Combine(_root, "acct-a")), "the account folder should go too once its last org is gone");
+    }
+
+    [Fact]
+    public void Keeps_the_account_folder_when_a_sibling_org_still_exists()
+    {
+        var keep = MakeAccountOrg("acct-a", "org-keep");
+        var remove = MakeAccountOrg("acct-a", "org-remove");
+        var repo = new SessionRepository(_root);
+
+        repo.DeleteEmptyAccountOrg(remove);
+
+        Assert.True(Directory.Exists(Path.Combine(_root, "acct-a")));
+        Assert.True(Directory.Exists(keep.Path));
+    }
+
+    [Fact]
+    public void Refuses_to_delete_an_account_org_that_still_has_sessions()
+    {
+        var ao = MakeAccountOrg("acct-a", "org-1");
+        WriteSession(ao, "77777777-7777-7777-7777-777777777777", "Still here");
+        var repo = new SessionRepository(_root);
+
+        var outcome = repo.DeleteEmptyAccountOrg(ao);
+
+        Assert.Equal(DeleteOutcome.NotEmpty, outcome);
+        Assert.True(Directory.Exists(ao.Path));
+    }
 }
