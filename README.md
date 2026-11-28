@@ -28,7 +28,8 @@ Claude Session Mover is the same fix several people in that thread were scriptin
 
 - **Finds every account/org folder** Claude Desktop keeps under `%LocalAppData%\Claude-Data\<profile>\claude-code-sessions`, with how many sessions each one holds.
 - **Lists each session** with its title, working folder, model and last activity, newest first.
-- **No raw GUIDs.** Each account/org folder gets a default name ("Account 1", "Account 2 – Org 2") and can be renamed to something like "Personal" or "Work" — Claude Desktop stores no readable account name on disk, so this is kept in a small file next to the tool, never inside Claude's own data.
+- **No raw GUIDs.** Each account/org folder is named automatically from the project folder its sessions work in most (e.g. "MTA Conquer"), falling back to "Account N" only when it has no sessions yet. Any name can be overridden (double-click, or **Rename…**) and the override is kept in a small file next to the tool, never inside Claude's own data.
+- **Never touches your credentials.** Claude Desktop keeps no plaintext account email or org name on disk — only an encrypted OAuth token cache. This tool does not read or decrypt it; see [How it works](#how-it-works).
 - **Copies with one click**, into any other account/org folder, with multi-select for several sessions at once.
 - **Never deletes or moves anything.** A session already present at the destination is skipped unless you tick "Overwrite".
 - **No admin rights, no network access.** It only reads and writes inside your own `Claude-Data` folder.
@@ -51,6 +52,8 @@ The exe is self-contained, so you don't need to install .NET.
 ## How it works
 
 Claude Desktop keeps each session as a JSON file named `local_<guid>.json`, holding its title, working folder, model and metadata — no account or org id inside the file itself. Which account's sidebar shows it is decided purely by the folder it sits in: `claude-code-sessions\<accountGuid>\<orgGuid>\`. Copying the file into another `<accountGuid>\<orgGuid>\` folder is therefore enough to make it appear there too; nothing else needs to change.
+
+The account's email and organization name are not stored anywhere in that folder, or in plaintext anywhere else on disk — only inside `config.json`'s encrypted OAuth token cache, which Claude Desktop decrypts for its own UI through the OS's per-user credential store. This tool deliberately does not decrypt that cache: doing so would extract a live, reusable API bearer token, not just a display name, and that's a materially riskier capability to ship than reading session metadata. Instead it guesses a name from the account's own session folders, and lets you override it.
 
 ## Build from source
 

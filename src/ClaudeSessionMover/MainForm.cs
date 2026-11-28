@@ -161,10 +161,12 @@ public sealed class MainForm : Form
 
         foreach (var ao in _accountOrgs)
         {
-            var count = _repo.ListSessions(ao).Count;
-            var name = _labelStore.Get(ao) ?? defaultNames[ao];
-            _sourceList.Items.Add(new AccountOrgItem(ao, name, count));
-            _destCombo.Items.Add(new AccountOrgItem(ao, name, count));
+            var sessions = _repo.ListSessions(ao);
+            var name = _labelStore.Get(ao)
+                ?? AccountOrgNaming.SuggestNameFromSessions(sessions)
+                ?? defaultNames[ao];
+            _sourceList.Items.Add(new AccountOrgItem(ao, name, sessions.Count));
+            _destCombo.Items.Add(new AccountOrgItem(ao, name, sessions.Count));
         }
 
         SelectByAccountOrg(_sourceList.Items, i => _sourceList.SelectedIndex = i, previousSource, fallbackIndex: 0);
